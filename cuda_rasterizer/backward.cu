@@ -343,6 +343,7 @@ __global__ void computeCov2DCUDA(int P,
 	// T_save[3] = v_offset[1]; T_save[4] = v_offset[3]; T_save[5] = v_offset[4];
 	// T_save[6] = v_offset[2]; T_save[7] = v_offset[4]; T_save[8] = v_offset[5];
 	motion_alpha[idx] = v_offset[0];
+	if (motion_alpha[idx] == 0) return;
 	// Compute inv(v11) for weighted regression
 	glm::dmat3 v11 = glm::dmat3(
 		v_offset[0], v_offset[1], v_offset[2],
@@ -515,6 +516,7 @@ renderCUDA(
 	float* __restrict__ dL_dcolors,
 	float* __restrict__ dL_dinvdepths,
 	const float2* __restrict__ motion_map,
+	const float* pixel_weight,
 	float fusion_alpha_threshold,
 	int* __restrict__ pixhit,
 	double* __restrict__ v11v12
@@ -546,6 +548,7 @@ renderCUDA(
 
 	// In the forward, we stored the final value for T, the
 	// product of all (1 - alpha) factors. 
+	const float weight = inside ? pixel_weight[pix_id] : 0.f;
 	const float T_final = inside ? final_Ts[pix_id] : 0;
 	float T = T_final;
 
@@ -684,6 +687,7 @@ renderCUDA(
 			atomicAdd(&(dL_dopacity[global_id]), G * dL_dalpha);
 
 			if (alpha * T < fusion_alpha_threshold) return;
+			if (!(weight > 0.f)) continue;
 			double* offset = v11v12 + global_id * (6 + 3 + 3);
 			// Update v11 matrix for both X and Y axis weighted regression
 			float pixfx = 2 * pixf.x / (float)W - 1.; // normalized pixel coordinate
@@ -694,7 +698,7 @@ renderCUDA(
 			//   [x, x^2,  xy],
 			//   [y,  xy, y^2]
 			// ] * weight)
-			float w = alpha * T;
+			float w = alpha * T * weight;
 			float x = w * pixfx; float x2 = x * pixfx;
 			float y = w * pixfy; float y2 = y * pixfy;
 			float _xy = w * pixfx * pixfy;
@@ -828,6 +832,7 @@ void BACKWARD::render(
 	float* dL_dcolors,
 	float* dL_dinvdepths,
 	const float2* motion_map,
+	const float* pixel_weight,
 	float fusion_alpha_threshold,
 	int* pixhit,
 	double* v11v12)
@@ -851,6 +856,7 @@ void BACKWARD::render(
 		dL_dcolors,
 		dL_dinvdepths,
 		motion_map,
+		pixel_weight,
 		fusion_alpha_threshold,
 		pixhit,
 		v11v12

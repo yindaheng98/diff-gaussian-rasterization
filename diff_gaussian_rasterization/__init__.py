@@ -126,11 +126,12 @@ class _RasterizeGaussians(torch.autograd.Function):
                 imgBuffer,
                 0.0,
                 xy,
+                xy.new_ones(xy.shape[:2]),
                 raster_settings.antialiasing,
                 raster_settings.debug)
 
         # Compute gradients for relevant tensors by invoking backward method
-        grad_means2D, grad_colors_precomp, grad_opacities, grad_means3D, grad_cov3Ds_precomp, grad_sh, grad_scales, grad_rotations, transform2d, motion_alpha, motion_det, regressionBuffer = _C.pixel_motion_fusion(*args)        
+        grad_means2D, grad_colors_precomp, grad_opacities, grad_means3D, grad_cov3Ds_precomp, grad_sh, grad_scales, grad_rotations, transform2d, motion_alpha, motion_det, pixhit, regressionBuffer = _C.pixel_motion_fusion(*args)        
 
         grads = (
             grad_means3D,
@@ -149,6 +150,7 @@ class _RasterizeGaussians(torch.autograd.Function):
     @staticmethod
     def motion_fusion(
             motion_map,
+            pixel_weight,
             means3D,
             means2D,
             sh,
@@ -215,6 +217,7 @@ class _RasterizeGaussians(torch.autograd.Function):
                 imgBuffer,
                 raster_settings.fusion_alpha_threshold,
                 motion_map,
+                pixel_weight,
                 raster_settings.antialiasing,
                 raster_settings.debug)
 
@@ -289,7 +292,8 @@ class GaussianRasterizer(nn.Module):
             raster_settings, 
         )
 
-    def motion_fusion(self, motion_map, means3D, means2D, opacities, shs = None, colors_precomp = None, scales = None, rotations = None, cov3D_precomp = None):
+    def motion_fusion(self, motion_map, pixel_weight, means3D, means2D, opacities, shs = None, colors_precomp = None, scales = None, rotations = None, cov3D_precomp = None):
+        """[H, W] weights scale motion regression only. Zero excludes a pixel."""
         
         raster_settings = self.raster_settings
 
@@ -313,6 +317,7 @@ class GaussianRasterizer(nn.Module):
             
         return _RasterizeGaussians.motion_fusion(
             motion_map,
+            pixel_weight,
             means3D,
             means2D,
             shs,

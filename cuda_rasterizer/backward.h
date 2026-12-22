@@ -40,6 +40,7 @@ namespace BACKWARD
 		float* dL_dcolors,
 		float* dL_dinvdepths,
 		const float2* motion_map,
+		const float* pixel_weight,
 		float fusion_alpha_threshold,
 		int* pixhit,
 		double* v11v12);

@@ -64,6 +64,7 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const torch::Tensor& imageBuffer,
 	const float fusion_alpha_threshold,
 	const torch::Tensor& motion_map,
+	const torch::Tensor& pixel_weight,
 	const bool antialiasing,
 	const bool debug);
 		

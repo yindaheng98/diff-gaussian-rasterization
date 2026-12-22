@@ -384,6 +384,7 @@ void CudaRasterizer::Rasterizer::backward(
 	float* dL_drot,
 	std::function<char* (size_t)> regressionBuffer,
 	float* motion_map,
+	const float* pixel_weight,
 	float fusion_alpha_threshold,
 	float* motion2d,
 	float* motion_alpha,
@@ -437,6 +438,7 @@ void CudaRasterizer::Rasterizer::backward(
 		dL_dcolor,
 		dL_dinvdepth,
 		(float2*)motion_map,
+		pixel_weight,
 		fusion_alpha_threshold,
 		pixhit,
 		regressionState.v11v12), debug);

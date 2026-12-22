@@ -148,6 +148,7 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const torch::Tensor& imageBuffer,
 	const float fusion_alpha_threshold,
 	const torch::Tensor& motion_map,
+	const torch::Tensor& pixel_weight,
 	const bool antialiasing,
 	const bool debug)
 {
@@ -163,6 +164,10 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 
   if (motion_map.ndimension() != 3 || motion_map.size(0) != H || motion_map.size(1) != W || motion_map.size(2) != 2) {
     AT_ERROR("feature_map must have dimensions (image_height, image_width, 2)");
+  }
+
+  if (pixel_weight.ndimension() != 2 || pixel_weight.size(0) != H || pixel_weight.size(1) != W) {
+    AT_ERROR("pixel_weight must have dimensions (image_height, image_width)");
   }
 
   torch::Tensor dL_dmeans3D = torch::zeros({P, 3}, means3D.options());
@@ -231,6 +236,7 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	  dL_drotations.contiguous().data<float>(),
 	  regressionFunc,
 	  motion_map.contiguous().data<float>(),
+	  pixel_weight.contiguous().data<float>(),
 	  fusion_alpha_threshold,
 	  motion2d.contiguous().data<float>(),
 	  motion_alpha.contiguous().data<float>(),
