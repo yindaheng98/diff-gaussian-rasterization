@@ -686,7 +686,7 @@ renderCUDA(
 			// Update gradients w.r.t. opacity of the Gaussian
 			atomicAdd(&(dL_dopacity[global_id]), G * dL_dalpha);
 
-			if (alpha * T < fusion_alpha_threshold) return;
+			if (alpha * T < fusion_alpha_threshold) continue;
 			if (!(weight > 0.f)) continue;
 			double* offset = v11v12 + global_id * (6 + 3 + 3);
 			// Update v11 matrix for both X and Y axis weighted regression
